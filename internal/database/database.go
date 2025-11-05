@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 	"net/url"
-	"strings"
 
 	"github.com/go-shiori/shiori/internal/model"
 	"github.com/huandu/go-sqlbuilder"
@@ -28,16 +27,11 @@ func Connect(ctx context.Context, dbURL string) (model.DB, error) {
 	}
 
 	switch dbU.Scheme {
-	case "mysql":
-		urlNoSchema := strings.Split(dbURL, "://")[1]
-		return OpenMySQLDatabase(ctx, urlNoSchema)
-	case "postgres":
-		return OpenPGDatabase(ctx, dbURL)
 	case "sqlite":
 		return OpenSQLiteDatabase(ctx, dbU.Path[1:])
 	}
 
-	return nil, fmt.Errorf("unsupported database scheme: %s", dbU.Scheme)
+	return nil, fmt.Errorf("unsupported database scheme: %s (only sqlite is supported)", dbU.Scheme)
 }
 
 type dbbase struct {

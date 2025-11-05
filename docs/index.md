@@ -7,4 +7,4 @@ Shiori is a simple bookmarks manager written in Go language. Intended as a simpl
 - Import from Pocket
 - Simple web interface
 - Offline webpage archiving
-- Support for SQLite, PostgreSQL and MySQL
+- Support for SQLite

@@ -13,22 +13,12 @@ BUILD_HASH := $(shell git describe --tags)
 BUILD_TAGS ?= osusergo,netgo,fts5
 LDFLAGS += -s -w -X main.version=$(BUILD_HASH) -X main.date=$(BUILD_TIME)
 
-# Build (container)
-CONTAINER_RUNTIME := docker
-CONTAINERFILE_NAME := Dockerfile
-CONTAINER_ALPINE_VERSION := 3.22
-BUILDX_PLATFORMS := linux/amd64,linux/arm64,linux/arm/v7
-
-# This is used for local development only, forcing linux to create linux only images but with the arch
-# of the running machine. Far from perfect but works.
-LOCAL_BUILD_PLATFORM = linux/$(shell go env GOARCH)
+# Simplified build - no container support
 
 # Testing
 GO_TEST_FLAGS ?= -v -race -count=1 -tags $(BUILD_TAGS) -covermode=atomic -coverprofile=coverage.out
 GOTESTFMT_FLAGS ?=
-SHIORI_TEST_MYSQL_URL ?=shiori:shiori@tcp(127.0.0.1:3306)/shiori
-SHIORI_TEST_MARIADB_URL ?= shiori:shiori@tcp(127.0.0.1:3307)/shiori
-SHIORI_TEST_PG_URL ?= postgres://shiori:shiori@127.0.0.1:5432/shiori?sslmode=disable
+# Only SQLite is supported in this simplified version
 
 # Development
 GIN_MODE ?= debug
@@ -43,16 +33,10 @@ CLEANCSS_OPTS ?= --with-rebase
 
 # Common exports
 export GOLANG_VERSION
-export CONTAINER_RUNTIME
-export CONTAINERFILE_NAME
-export CONTAINER_ALPINE_VERSION
-export BUILDX_PLATFORMS
 
 export SOURCE_FILES
 
-export SHIORI_TEST_MYSQL_URL
-export SHIORI_TEST_MARIADB_URL
-export SHIORI_TEST_PG_URL
+# Only SQLite is supported in this simplified version
 
 # Help documentatin à la https://marmelab.com/blog/2016/02/29/auto-documented-makefile.html
 .PHONY: help

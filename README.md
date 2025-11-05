@@ -1,42 +1,100 @@
-# Shiori
+## Требования
 
-[![IC](https://github.com/go-shiori/shiori/actions/workflows/push.yml/badge.svg?branch=master)](https://github.com/go-shiori/shiori/actions/workflows/push.yml)
-[![Go Report Card](https://goreportcard.com/badge/github.com/go-shiori/shiori)](https://goreportcard.com/report/github.com/go-shiori/shiori)
-[![#shiori-general:matrix.org](https://img.shields.io/badge/matrix-%23shiori-orange)](https://matrix.to/#/#shiori:matrix.org)
-[![Containers](https://img.shields.io/static/v1?label=Container&message=Images&color=1488C6&logo=docker)](https://github.com/go-shiori/shiori/pkgs/container/shiori)
+- Go 1.25+
+- Поддерживаемые ОС: Linux, macOS, Windows
 
-**Check out our latest [Announcements](https://github.com/go-shiori/shiori/discussions/categories/announcements)**
+## Скрипты
 
-Shiori is a simple bookmarks manager written in the Go language. Intended as a simple clone of [Pocket][pocket]. You can use it as a command line application or as a web application. This application is distributed as a single binary, which means it can be installed and used easily.
+### 1. Старт сервера
 
-![Screenshot][screenshot]
+Автоматически собирает и стартует Shiori сервер на чистой системе
 
-## Features
+**Linux/macOS:**
+```bash
+./start-server.sh
+```
 
-- Basic bookmarks management i.e. add, edit, delete and search.
-- Import and export bookmarks from and to Netscape Bookmark file.
-- Import bookmarks from Pocket.
-- Simple and clean command line interface.
-- Simple and pretty web interface for those who don't want to use a command line app.
-- Portable, thanks to its single binary format.
-- Support for sqlite3, PostgreSQL, MariaDB and MySQL as its database.
-- Where possible, by default `shiori` will parse the readable content and create an offline archive of the webpage.
-- [BETA] [web extension][web-extension] support for Firefox and Chrome.
+**Windows:**
+```powershell
+.\start-server.ps1
+```
 
-![Comparison of reader mode and archive mode][mode-comparison]
+**Переменные окружения:**
+- `SHIORI_PORT` - Порт (по-умолчанию: 8080)
 
-## Documentation
+**Примеры:**
 
-All documentation is available in the [docs folder][documentation]. If you think there is incomplete or incorrect information, feel free to edit it by submitting a pull request.
+*Linux/macOS:*
+```bash
+# Запуск на порту по-умолчанию 8080
+./start-server.sh
 
-## License
+# Запуск на кастомном порте 3000
+SHIORI_PORT=3000 ./start-server.sh
+```
 
-Shiori is distributed under the terms of the [MIT license][mit], which means you can use it and modify it however you want. However, if you make an enhancement for it, if possible, please send a pull request.
+*Windows:*
+```powershell
+# Запуск на порту по-умолчанию 8080
+.\start-server.ps1
 
-[documentation]: https://github.com/go-shiori/shiori/blob/master/docs/index.md
-[mit]: https://choosealicense.com/licenses/mit/
-[web-extension]: https://github.com/go-shiori/shiori-web-ext
-[screenshot]: https://raw.githubusercontent.com/go-shiori/shiori/master/docs/assets/screenshots/cover.png
-[mode-comparison]: https://raw.githubusercontent.com/go-shiori/shiori/master/docs/assets/screenshots/comparison.png
-[pocket]: https://getpocket.com/
-[256]: https://github.com/go-shiori/shiori/issues/256
+# Запуск на кастомном порте 3000
+.\start-server.ps1 -Port 3000
+# или
+$env:SHIORI_PORT=3000; .\start-server.ps1
+```
+
+### 2. Запуск тестов
+
+Запускает тесты всего приложения
+
+**Linux/macOS:**
+```bash
+./run-tests.sh
+```
+
+**Windows:**
+```powershell
+.\run-tests.ps1
+```
+
+## Быстрый старт
+
+1. **Склонируйте репозиторий:**
+   ```bash
+   git clone <repository>
+   cd shiori
+   ```
+
+2. **Запустите тесты:**
+   
+   *Linux/macOS:*
+   ```bash
+   ./run-tests.sh
+   ```
+   
+   *Windows:*
+   ```powershell
+   .\run-tests.ps1
+   ```
+
+3. **Запустите сервер:**
+   
+   *Linux/macOS:*
+   ```bash
+   ./start-server.sh
+   ```
+   
+   *Windows:*
+   ```powershell
+   .\start-server.ps1
+   ```
+
+4. **Откройте в браузере:**
+   ```
+   http://localhost:8080
+   ```
+
+    **Учетные данные:**
+    - Username: `shiori`
+    - Password: `gopher`

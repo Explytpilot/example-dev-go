@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"fmt"
 	"os"
 	fp "path/filepath"
 	"time"
@@ -142,43 +141,5 @@ func openDatabase(logger *logrus.Logger, ctx context.Context, cfg *config.Config
 		return database.Connect(ctx, cfg.Database.URL)
 	}
 
-	if cfg.Database.DBMS != "" {
-		logger.Warnf("The use of SHIORI_DBMS is deprecated and will be removed in the future. Please migrate to SHIORI_DATABASE_URL instead.")
-	}
-
-	// TODO remove this the moment DBMS is deprecated
-	if cfg.Database.DBMS == "mysql" {
-		return openMySQLDatabase(ctx)
-	}
-	if cfg.Database.DBMS == "postgresql" {
-		return openPostgreSQLDatabase(ctx)
-	}
-
 	return database.OpenSQLiteDatabase(ctx, fp.Join(cfg.Storage.DataDir, "shiori.db"))
-}
-
-func openMySQLDatabase(ctx context.Context) (model.DB, error) {
-	user, _ := os.LookupEnv("SHIORI_MYSQL_USER")
-	password, _ := os.LookupEnv("SHIORI_MYSQL_PASS")
-	dbName, _ := os.LookupEnv("SHIORI_MYSQL_NAME")
-	dbAddress, _ := os.LookupEnv("SHIORI_MYSQL_ADDRESS")
-
-	connString := fmt.Sprintf("%s:%s@%s/%s?charset=utf8mb4", user, password, dbAddress, dbName)
-	return database.OpenMySQLDatabase(ctx, connString)
-}
-
-func openPostgreSQLDatabase(ctx context.Context) (model.DB, error) {
-	host, _ := os.LookupEnv("SHIORI_PG_HOST")
-	port, _ := os.LookupEnv("SHIORI_PG_PORT")
-	user, _ := os.LookupEnv("SHIORI_PG_USER")
-	password, _ := os.LookupEnv("SHIORI_PG_PASS")
-	dbName, _ := os.LookupEnv("SHIORI_PG_NAME")
-	sslmode, _ := os.LookupEnv("SHIORI_PG_SSLMODE")
-	if sslmode == "" {
-		sslmode = "disable"
-	}
-
-	connString := fmt.Sprintf("host=%s port=%s user=%s password=%s dbname=%s sslmode=%s",
-		host, port, user, password, dbName, sslmode)
-	return database.OpenPGDatabase(ctx, connString)
 }

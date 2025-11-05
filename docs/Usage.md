@@ -13,38 +13,35 @@ Before using `shiori`, make sure it has been installed on your system. By defaul
 
 <!-- /TOC -->
 
-## Running Docker Container
+## Running Shiori
 
-> If you are not using `shiori` from Docker image, you can skip this section.
+This simplified version of Shiori is designed to run directly on your system without Docker. Use the provided scripts for easy setup:
 
-After building or pulling the image, you will be able to start a container from it. To preserve the data, you need to bind the directory for storing database, thumbnails and archive. In this example we're binding the data directory to our current working directory :
+### Quick Start
 
+1. **Start the server:**
+   ```bash
+   ./start-server.sh
+   ```
+
+2. **Run tests:**
+   ```bash
+   ./run-tests.sh
+   ```
+
+### Manual Build and Run
+
+If you prefer to build manually:
+
+```bash
+# Build
+go build -o shiori main.go
+
+# Run server
+./shiori server
 ```
-docker run -d --rm --name shiori -p 8080:8080 -v $(pwd):/shiori ghcr.io/go-shiori/shiori
-```
 
-The above command will :
-
-- Creates a new container from image `ghcr.io/go-shiori/shiori`.
-- Set the container name to `shiori` (option `--name`).
-- Bind the host current working directory to `/shiori` inside container (option `-v`).
-- Expose port `8080` in container to port `8080` in host machine (option `-p`).
-- Run the container in background (option `-d`).
-- Automatically remove the container when it stopped (option `--rm`).
-
-After you've run the container in background, you can access console of the container:
-
-> In order to be able to access the container and execute commands you need to use the `alpine-` prefixed images.
-
-```
-docker exec -it shiori ash
-```
-
-Now you can use `shiori` like normal. If you've finished, you can stop and remove the container by running :
-
-```
-docker stop shiori
-```
+The server will start on port 8080 by default. You can customize the port by setting the `SHIORI_PORT` environment variable or using the `-p` flag.
 
 ## Using Command Line Interface
 
@@ -84,7 +81,7 @@ You may also use `-t` flag to include tags and `-e` flag to exclude tags.
 
 ## Using Web Interface
 
-To access web interface run `shiori server` or start Docker container following tutorial above. If you want to use a different port instead of 8080, you can simply run `shiori server -p <portnumber>`. Once started you can access the web interface in `http://localhost:8080` or `http://localhost:<portnumber>` if you customized it. You will be greeted with login screen like this :
+To access web interface run `shiori server` or use the `./start-server.sh` script. If you want to use a different port instead of 8080, you can run `shiori server -p <portnumber>` or set the `SHIORI_PORT` environment variable. Once started you can access the web interface in `http://localhost:8080` or your custom port. You will be greeted with login screen like this :
 
 ![Login screen](https://raw.githubusercontent.com/go-shiori/shiori/master/docs/screenshots/01-login.png)
 

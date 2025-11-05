@@ -8,8 +8,7 @@
   - [Storage Configuration](#storage-configuration)
     - [The data Directory](#the-data-directory)
   - [Database Configuration](#database-configuration)
-    - [MySQL](#mysql)
-    - [PostgreSQL](#postgresql)
+
 - [Reverse proxies and the webroot path](#reverse-proxies-and-the-webroot-path)
   - [Nginx](#nginx)
 
@@ -79,19 +78,7 @@ To specify a custom path, set the `SHIORI_DIR` environment variable.
 
 > `SHIORI_DBMS` is deprecated and will be removed in a future release. Please use `SHIORI_DATABASE_URL` instead.
 
-Shiori uses an SQLite3 database stored in the above [data directory by default](#storage-configuration). If you prefer, you can also use MySQL or PostgreSQL database by setting the `SHIORI_DATABASE_URL` environment variable.
-
-#### MySQL
-
-MySQL example: `SHIORI_DATABASE_URL="mysql://username:password@(hostname:port)/database?charset=utf8mb4"`
-
-You can find additional details in [go mysql sql driver documentation](https://github.com/go-sql-driver/mysql#dsn-data-source-name).
-
-#### PostgreSQL
-
-PostgreSQL example: `SHIORI_DATABASE_URL="postgres://pqgotest:password@hostname/database?sslmode=verify-full"`
-
-You can find additional details in [go postgres sql driver documentation](https://pkg.go.dev/github.com/lib/pq).
+Shiori uses an SQLite3 database stored in the above [data directory by default](#storage-configuration). This simplified version only supports SQLite for maximum simplicity and portability.
 
 ## Reverse proxies and the webroot path
 
