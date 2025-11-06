@@ -20,6 +20,49 @@ definitions:
     - bookmark_ids
     - tag_ids
     type: object
+  api_v1.createBookmarkPayload:
+    properties:
+      author:
+        type: string
+      create_archive:
+        type: boolean
+      create_ebook:
+        type: boolean
+      excerpt:
+        type: string
+      public:
+        type: integer
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      url:
+        type: string
+    required:
+    - url
+    type: object
+  api_v1.deleteBookmarksPayload:
+    properties:
+      ids:
+        items:
+          type: integer
+        type: array
+    required:
+    - ids
+    type: object
+  api_v1.getBookmarksResponse:
+    properties:
+      bookmarks:
+        items:
+          $ref: '#/definitions/model.BookmarkDTO'
+        type: array
+      maxPage:
+        type: integer
+      page:
+        type: integer
+    type: object
   api_v1.infoResponse:
     properties:
       database:
@@ -71,6 +114,29 @@ definitions:
         type: boolean
       username:
         type: string
+    type: object
+  api_v1.updateBookmarkPayload:
+    properties:
+      author:
+        type: string
+      create_archive:
+        type: boolean
+      create_ebook:
+        type: boolean
+      excerpt:
+        type: string
+      public:
+        type: integer
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+      url:
+        type: string
+    required:
+    - url
     type: object
   api_v1.updateCachePayload:
     properties:
@@ -367,6 +433,161 @@ paths:
       summary: Refresh a token for an account
       tags:
       - Auth
+  /api/v1/bookmarks:
+    delete:
+      parameters:
+      - description: Delete Bookmarks Payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/api_v1.deleteBookmarksPayload'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid request payload
+        "403":
+          description: Token not provided/invalid
+        "500":
+          description: Internal server error
+      summary: Delete multiple bookmarks
+      tags:
+      - bookmarks
+    get:
+      parameters:
+      - description: 'Page number (default: 1)'
+        in: query
+        name: page
+        type: integer
+      - description: Search keyword
+        in: query
+        name: keyword
+        type: string
+      - description: Comma-separated list of tags
+        in: query
+        name: tags
+        type: string
+      - description: Comma-separated list of excluded tags
+        in: query
+        name: exclude
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/api_v1.getBookmarksResponse'
+        "403":
+          description: Token not provided/invalid
+      summary: Get bookmarks list
+      tags:
+      - bookmarks
+    post:
+      parameters:
+      - description: Create Bookmark Payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/api_v1.createBookmarkPayload'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.BookmarkDTO'
+        "400":
+          description: Invalid request payload
+        "403":
+          description: Token not provided/invalid
+        "500":
+          description: Internal server error
+      summary: Create a new bookmark
+      tags:
+      - bookmarks
+  /api/v1/bookmarks/{id}:
+    delete:
+      parameters:
+      - description: Bookmark ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Invalid bookmark ID
+        "403":
+          description: Token not provided/invalid
+        "404":
+          description: Bookmark not found
+        "500":
+          description: Internal server error
+      summary: Delete a bookmark
+      tags:
+      - bookmarks
+    get:
+      parameters:
+      - description: Bookmark ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.BookmarkDTO'
+        "400":
+          description: Invalid bookmark ID
+        "403":
+          description: Token not provided/invalid
+        "404":
+          description: Bookmark not found
+      summary: Get bookmark by ID
+      tags:
+      - bookmarks
+    put:
+      parameters:
+      - description: Bookmark ID
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Update Bookmark Payload
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/api_v1.updateBookmarkPayload'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.BookmarkDTO'
+        "400":
+          description: Invalid request payload or bookmark ID
+        "403":
+          description: Token not provided/invalid
+        "404":
+          description: Bookmark not found
+        "500":
+          description: Internal server error
+      summary: Update a bookmark
+      tags:
+      - bookmarks
   /api/v1/bookmarks/{id}/tags:
     delete:
       parameters:
