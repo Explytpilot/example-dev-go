@@ -52,13 +52,26 @@ mkdir -p data
 # Set default port if not specified
 PORT=${SHIORI_PORT:-8080}
 
-echo "🌐 Starting Shiori server on port $PORT..."
-echo "📁 Data will be stored in: $(pwd)/data/"
-echo "🔗 Web interface will be available at: http://localhost:$PORT"
-echo ""
-echo "Press Ctrl+C to stop the server"
-echo ""
+# Check if user wants in-memory database (fully portable)
+if [ "$1" = "--memory" ] || [ "$SHIORI_MEMORY" = "true" ]; then
+    echo "🌐 Starting Shiori server in PORTABLE mode with in-memory database on port $PORT..."
+    echo "⚠️  WARNING: All data will be lost when server stops!"
+    echo "🔗 Web interface will be available at: http://localhost:$PORT"
+    echo ""
+    echo "Press Ctrl+C to stop the server"
+    echo ""
 
-# Start the server
-export SHIORI_STORAGE_DIR="$(pwd)/data"
-./shiori server -p $PORT
+    # Start with in-memory database (fully portable)
+    ./shiori server -p $PORT --database-url "sqlite://file::memory:?cache=shared"
+else
+    echo "🌐 Starting Shiori server in PORTABLE mode on port $PORT..."
+    echo "📁 Data will be stored in: $(pwd)/shiori-data/"
+    echo "🔗 Web interface will be available at: http://localhost:$PORT"
+    echo ""
+    echo "💡 Tip: Use '$0 --memory' for fully portable in-memory mode"
+    echo "Press Ctrl+C to stop the server"
+    echo ""
+
+    # Start in portable mode (data stored alongside executable)
+    ./shiori server -p $PORT --portable
+fi

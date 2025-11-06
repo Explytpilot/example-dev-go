@@ -2,7 +2,8 @@
 # This script builds and starts Shiori server on a clean system
 
 param(
-    [int]$Port = $env:SHIORI_PORT ?? 8080
+    [int]$Port = $env:SHIORI_PORT ?? 8080,
+    [switch]$Memory
 )
 
 Write-Host "🚀 Starting Shiori Server Setup..." -ForegroundColor Green
@@ -56,24 +57,38 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host "✅ Build successful!" -ForegroundColor Green
 
-# Create data directory if it doesn't exist
-if (!(Test-Path "data")) {
-    New-Item -ItemType Directory -Path "data" | Out-Null
-}
+# Check if user wants in-memory database (fully portable)
+if ($Memory -or $env:SHIORI_MEMORY -eq "true") {
+    Write-Host "🌐 Starting Shiori server in PORTABLE mode with in-memory database on port $Port..." -ForegroundColor Green
+    Write-Host "⚠️  WARNING: All data will be lost when server stops!" -ForegroundColor Red
+    Write-Host "🔗 Web interface will be available at: http://localhost:$Port" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "Press Ctrl+C to stop the server" -ForegroundColor Yellow
+    Write-Host ""
 
-Write-Host "🌐 Starting Shiori server on port $Port..." -ForegroundColor Green
-Write-Host "📁 Data will be stored in: $(Get-Location)\data\" -ForegroundColor Cyan
-Write-Host "🔗 Web interface will be available at: http://localhost:$Port" -ForegroundColor Cyan
-Write-Host ""
-Write-Host "Press Ctrl+C to stop the server" -ForegroundColor Yellow
-Write-Host ""
+    # Start with in-memory database (fully portable)
+    try {
+        .\shiori.exe server -p $Port --database-url "sqlite://file::memory:?cache=shared"
+    } catch {
+        Write-Host "❌ Failed to start server: $_" -ForegroundColor Red
+        Read-Host "Press Enter to exit"
+        exit 1
+    }
+} else {
+    Write-Host "🌐 Starting Shiori server in PORTABLE mode on port $Port..." -ForegroundColor Green
+    Write-Host "📁 Data will be stored in: $(Get-Location)\shiori-data\" -ForegroundColor Cyan
+    Write-Host "🔗 Web interface will be available at: http://localhost:$Port" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "💡 Tip: Use '-Memory' parameter for fully portable in-memory mode" -ForegroundColor Yellow
+    Write-Host "Press Ctrl+C to stop the server" -ForegroundColor Yellow
+    Write-Host ""
 
-# Start the server
-$env:SHIORI_STORAGE_DIR = "$(Get-Location)\data"
-try {
-    .\shiori.exe server -p $Port
-} catch {
-    Write-Host "❌ Failed to start server: $_" -ForegroundColor Red
-    Read-Host "Press Enter to exit"
-    exit 1
+    # Start in portable mode (data stored alongside executable)
+    try {
+        .\shiori.exe server -p $Port --portable
+    } catch {
+        Write-Host "❌ Failed to start server: $_" -ForegroundColor Red
+        Read-Host "Press Enter to exit"
+        exit 1
+    }
 }
