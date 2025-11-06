@@ -53,7 +53,6 @@ func updateHandler(cmd *cobra.Command, args []string) {
 	logArchival, _ := cmd.Flags().GetBool("log-archival")
 	keep_metadata := cmd.Flags().Changed("keep-metadata")
 
-	// If no arguments (i.e all bookmarks going to be updated), confirm to user
 	if len(args) == 0 && !skipConfirm {
 		confirmUpdate := ""
 		fmt.Print("Update ALL bookmarks? (y/N): ")
@@ -65,32 +64,28 @@ func updateHandler(cmd *cobra.Command, args []string) {
 		}
 	}
 
-	// Convert args to ids
 	ids, err := parseStrIndices(args)
 	if err != nil {
 		cError.Printf("Failed to parse args: %v\n", err)
 		os.Exit(1)
 	}
 
-	// Clean up new parameter from flags
 	title = validateTitle(title, "")
 	excerpt = normalizeSpace(excerpt)
 
 	if cmd.Flags().Changed("url") {
-		// Clean up bookmark URL
+
 		url, err = core.RemoveUTMParams(url)
 		if err != nil {
 			panic(fmt.Errorf("failed to clean URL: %v", err))
 		}
 
-		// Since user uses custom URL, make sure there is only one ID to update
 		if len(ids) != 1 {
 			cError.Println("Update only accepts one index while using --url flag")
 			os.Exit(1)
 		}
 	}
 
-	// Fetch bookmarks from database
 	filterOptions := model.DBGetBookmarksOptions{
 		IDs: ids,
 	}
@@ -106,7 +101,6 @@ func updateHandler(cmd *cobra.Command, args []string) {
 		os.Exit(1)
 	}
 
-	// Check if user really want to batch update archive
 	if nBook := len(bookmarks); nBook > 5 && !offline && !noArchival && !skipConfirm {
 		fmt.Printf("This update will generate offline archive for %d bookmark(s).\n", nBook)
 		fmt.Println("This might take a long time and uses lot of your network bandwidth.")
@@ -122,7 +116,6 @@ func updateHandler(cmd *cobra.Command, args []string) {
 		}
 	}
 
-	// If it's not offline mode, fetch data from internet
 	idWithProblems := []int{}
 
 	if !offline {
@@ -138,25 +131,20 @@ func updateHandler(cmd *cobra.Command, args []string) {
 		for i, book := range bookmarks {
 			wg.Add(1)
 
-			// Mark whether book will be archived
 			book.CreateArchive = !noArchival
 
-			// If used, use submitted URL
 			if url != "" {
 				book.URL = url
 			}
 
 			go func(i int, book model.BookmarkDTO) {
-				// Make sure to finish the WG
 				defer wg.Done()
 
-				// Register goroutine to semaphore
 				semaphore <- struct{}{}
 				defer func() {
 					<-semaphore
 				}()
 
-				// Download data from internet
 				content, contentType, err := core.DownloadBookmark(book.URL)
 				if err != nil {
 					chProblem <- book.ID
@@ -183,17 +171,14 @@ func updateHandler(cmd *cobra.Command, args []string) {
 					return
 				}
 
-				// Send success message
 				chMessage <- fmt.Sprintf("Downloaded %s", book.URL)
 
-				// Save parse result to bookmark
 				mx.Lock()
 				bookmarks[i] = book
 				mx.Unlock()
 			}(i, book)
 		}
 
-		// Print log message
 		go func(nBookmark int) {
 			logIndex := 0
 
@@ -217,12 +202,10 @@ func updateHandler(cmd *cobra.Command, args []string) {
 			}
 		}(len(bookmarks))
 
-		// Wait until all download finished
 		wg.Wait()
 		close(chDone)
 	}
 
-	// Map which tags is new or deleted from flag --tags
 	addedTags := make(map[string]struct{})
 	deletedTags := make(map[string]struct{})
 	for _, tag := range tags {
@@ -237,9 +220,7 @@ func updateHandler(cmd *cobra.Command, args []string) {
 		}
 	}
 
-	// Attach user submitted value to the bookmarks
 	for i, book := range bookmarks {
-		// If user submit his own title or excerpt, use it
 		if title != "" {
 			book.Title = title
 		}
@@ -248,15 +229,12 @@ func updateHandler(cmd *cobra.Command, args []string) {
 			book.Excerpt = excerpt
 		}
 
-		// If user submits url, use it
 		if url != "" {
 			book.URL = url
 		}
 
-		// Make sure title is valid and not empty
 		book.Title = validateTitle(book.Title, book.URL)
 
-		// Generate new tags
 		tmpAddedTags := make(map[string]struct{})
 		for key, value := range addedTags {
 			tmpAddedTags[key] = value
@@ -283,18 +261,15 @@ func updateHandler(cmd *cobra.Command, args []string) {
 
 		book.Tags = newTags
 
-		// Set bookmark's new data
 		bookmarks[i] = book
 	}
 
-	// Save bookmarks to database
 	bookmarks, err = deps.Database().SaveBookmarks(cmd.Context(), false, bookmarks...)
 	if err != nil {
 		cError.Printf("Failed to save bookmark: %v\n", err)
 		os.Exit(1)
 	}
 
-	// Print updated bookmarks
 	fmt.Println()
 	printBookmarks(bookmarks...)
 
