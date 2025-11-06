@@ -317,3 +317,251 @@ func TestHandleUpdateBookmarkTags(t *testing.T) {
 		response.AssertOk(t)
 	})
 }
+
+func TestHandleGetBookmarks(t *testing.T) {
+	logger := logrus.New()
+	ctx := context.Background()
+
+	t.Run("requires authentication", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleGetBookmarks,
+			http.MethodGet,
+			"/api/v1/bookmarks",
+		)
+		require.Equal(t, http.StatusUnauthorized, w.Code)
+	})
+
+	t.Run("successful request", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleGetBookmarks,
+			http.MethodGet,
+			"/api/v1/bookmarks",
+			testutil.WithFakeUser(),
+		)
+		require.Equal(t, http.StatusOK, w.Code)
+
+		// Verify response structure
+		var response getBookmarksResponse
+		err := json.Unmarshal(w.Body.Bytes(), &response)
+		require.NoError(t, err)
+		require.NotNil(t, response.Bookmarks)
+	})
+}
+
+func TestHandleGetBookmark(t *testing.T) {
+	logger := logrus.New()
+	ctx := context.Background()
+
+	t.Run("requires authentication", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleGetBookmark,
+			http.MethodGet,
+			"/api/v1/bookmarks/1",
+			testutil.WithRequestPathValue("id", "1"),
+		)
+		require.Equal(t, http.StatusUnauthorized, w.Code)
+	})
+
+	t.Run("invalid bookmark id", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleGetBookmark,
+			http.MethodGet,
+			"/api/v1/bookmarks/invalid",
+			testutil.WithFakeUser(),
+			testutil.WithRequestPathValue("id", "invalid"),
+		)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("bookmark not found", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleGetBookmark,
+			http.MethodGet,
+			"/api/v1/bookmarks/999",
+			testutil.WithFakeUser(),
+			testutil.WithRequestPathValue("id", "999"),
+		)
+		require.Equal(t, http.StatusNotFound, w.Code)
+	})
+}
+
+func TestHandleCreateBookmark(t *testing.T) {
+	logger := logrus.New()
+	ctx := context.Background()
+
+	t.Run("requires authentication", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		payload := createBookmarkPayload{
+			URL:   "https://example.com",
+			Title: "Test Bookmark",
+		}
+		body, _ := json.Marshal(payload)
+		w := testutil.PerformRequest(
+			deps,
+			HandleCreateBookmark,
+			http.MethodPost,
+			"/api/v1/bookmarks",
+			testutil.WithBody(string(body)),
+		)
+		require.Equal(t, http.StatusUnauthorized, w.Code)
+	})
+
+	t.Run("invalid payload", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleCreateBookmark,
+			http.MethodPost,
+			"/api/v1/bookmarks",
+			testutil.WithFakeUser(),
+			testutil.WithBody("invalid json"),
+		)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+	})
+}
+
+func TestHandleUpdateBookmark(t *testing.T) {
+	logger := logrus.New()
+	ctx := context.Background()
+
+	t.Run("requires authentication", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		payload := updateBookmarkPayload{
+			URL:   "https://example.com",
+			Title: "Updated Bookmark",
+		}
+		body, _ := json.Marshal(payload)
+		w := testutil.PerformRequest(
+			deps,
+			HandleUpdateBookmark,
+			http.MethodPut,
+			"/api/v1/bookmarks/1",
+			testutil.WithRequestPathValue("id", "1"),
+			testutil.WithBody(string(body)),
+		)
+		require.Equal(t, http.StatusUnauthorized, w.Code)
+	})
+
+	t.Run("invalid bookmark id", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		payload := updateBookmarkPayload{
+			URL:   "https://example.com",
+			Title: "Updated Bookmark",
+		}
+		body, _ := json.Marshal(payload)
+		w := testutil.PerformRequest(
+			deps,
+			HandleUpdateBookmark,
+			http.MethodPut,
+			"/api/v1/bookmarks/invalid",
+			testutil.WithFakeUser(),
+			testutil.WithRequestPathValue("id", "invalid"),
+			testutil.WithBody(string(body)),
+		)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+	})
+}
+
+func TestHandleDeleteBookmark(t *testing.T) {
+	logger := logrus.New()
+	ctx := context.Background()
+
+	t.Run("requires authentication", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleDeleteBookmark,
+			http.MethodDelete,
+			"/api/v1/bookmarks/1",
+			testutil.WithRequestPathValue("id", "1"),
+		)
+		require.Equal(t, http.StatusUnauthorized, w.Code)
+	})
+
+	t.Run("invalid bookmark id", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleDeleteBookmark,
+			http.MethodDelete,
+			"/api/v1/bookmarks/invalid",
+			testutil.WithFakeUser(),
+			testutil.WithRequestPathValue("id", "invalid"),
+		)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("bookmark not found", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleDeleteBookmark,
+			http.MethodDelete,
+			"/api/v1/bookmarks/999",
+			testutil.WithFakeUser(),
+			testutil.WithRequestPathValue("id", "999"),
+		)
+		require.Equal(t, http.StatusNotFound, w.Code)
+	})
+}
+
+func TestHandleDeleteBookmarks(t *testing.T) {
+	logger := logrus.New()
+	ctx := context.Background()
+
+	t.Run("requires authentication", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		payload := deleteBookmarksPayload{
+			Ids: []int{1, 2, 3},
+		}
+		body, _ := json.Marshal(payload)
+		w := testutil.PerformRequest(
+			deps,
+			HandleDeleteBookmarks,
+			http.MethodDelete,
+			"/api/v1/bookmarks",
+			testutil.WithBody(string(body)),
+		)
+		require.Equal(t, http.StatusUnauthorized, w.Code)
+	})
+
+	t.Run("invalid payload", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		w := testutil.PerformRequest(
+			deps,
+			HandleDeleteBookmarks,
+			http.MethodDelete,
+			"/api/v1/bookmarks",
+			testutil.WithFakeUser(),
+			testutil.WithBody("invalid json"),
+		)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+	})
+
+	t.Run("empty ids", func(t *testing.T) {
+		_, deps := testutil.GetTestConfigurationAndDependencies(t, ctx, logger)
+		payload := deleteBookmarksPayload{
+			Ids: []int{},
+		}
+		body, _ := json.Marshal(payload)
+		w := testutil.PerformRequest(
+			deps,
+			HandleDeleteBookmarks,
+			http.MethodDelete,
+			"/api/v1/bookmarks",
+			testutil.WithFakeUser(),
+			testutil.WithBody(string(body)),
+		)
+		require.Equal(t, http.StatusBadRequest, w.Code)
+	})
+}

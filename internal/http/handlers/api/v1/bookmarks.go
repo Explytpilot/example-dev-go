@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/go-shiori/shiori/internal/http/middleware"
@@ -381,8 +383,397 @@ func HandleBulkUpdateBookmarkTags(deps model.Dependencies, c model.WebContext) {
 			return
 		}
 		response.SendError(c, http.StatusInternalServerError, "Failed to update bookmarks")
-		return
+	return
 	}
 
 	response.SendJSON(c, http.StatusOK, nil)
+}
+
+// Payload structures for bookmark operations
+type createBookmarkPayload struct {
+	URL           string   `json:"url" validate:"required,url"`
+	Title         string   `json:"title"`
+	Excerpt       string   `json:"excerpt"`
+	Author        string   `json:"author"`
+	Public        int      `json:"public"`
+	Tags          []string `json:"tags"`
+	CreateArchive bool     `json:"create_archive"`
+	CreateEbook   bool     `json:"create_ebook"`
+}
+
+type updateBookmarkPayload struct {
+	URL           string   `json:"url" validate:"required,url"`
+	Title         string   `json:"title"`
+	Excerpt       string   `json:"excerpt"`
+	Author        string   `json:"author"`
+	Public        int      `json:"public"`
+	Tags          []string `json:"tags"`
+	CreateArchive bool     `json:"create_archive"`
+	CreateEbook   bool     `json:"create_ebook"`
+}
+
+type deleteBookmarksPayload struct {
+	Ids []int `json:"ids" validate:"required"`
+}
+
+type getBookmarksResponse struct {
+	Bookmarks []model.BookmarkDTO `json:"bookmarks"`
+	MaxPage   int                 `json:"maxPage"`
+	Page      int                 `json:"page"`
+}
+
+// HandleGetBookmarks returns a list of bookmarks with pagination and filtering
+//
+//	@Summary					Get bookmarks list
+//	@Tags						bookmarks
+//	@securityDefinitions.apikey	ApiKeyAuth
+//	@Param						page		query	int		false	"Page number (default: 1)"
+//	@Param						keyword		query	string	false	"Search keyword"
+//	@Param						tags		query	string	false	"Comma-separated list of tags"
+//	@Param						exclude		query	string	false	"Comma-separated list of excluded tags"
+//	@Produce					json
+//	@Success					200	{object}	getBookmarksResponse
+//	@Failure					403	{object}	nil	"Token not provided/invalid"
+//	@Router						/api/v1/bookmarks [get]
+func HandleGetBookmarks(deps model.Dependencies, c model.WebContext) {
+	if err := middleware.RequireLoggedInUser(deps, c); err != nil {
+		response.SendError(c, http.StatusForbidden, err.Error())
+		return
+	}
+
+	// Get URL queries
+	keyword := c.Request().URL.Query().Get("keyword")
+	strPage := c.Request().URL.Query().Get("page")
+	strTags := c.Request().URL.Query().Get("tags")
+	strExcludedTags := c.Request().URL.Query().Get("exclude")
+
+	// Parse tags
+	var tags []string
+	if strTags != "" {
+		tags = strings.Split(strTags, ",")
+	}
+
+	var excludedTags []string
+	if strExcludedTags != "" {
+		excludedTags = strings.Split(strExcludedTags, ",")
+	}
+
+	// Parse page
+	page, _ := strconv.Atoi(strPage)
+	if page < 1 {
+		page = 1
+	}
+
+	// Prepare filter for database
+	searchOptions := model.DBGetBookmarksOptions{
+		Tags:         tags,
+		ExcludedTags: excludedTags,
+		Keyword:      keyword,
+		Limit:        30,
+		Offset:       (page - 1) * 30,
+		OrderMethod:  model.ByLastAdded,
+	}
+
+	// Calculate max page
+	nBookmarks, err := deps.Database().GetBookmarksCount(c.Request().Context(), searchOptions)
+	if err != nil {
+		response.SendError(c, http.StatusInternalServerError, "Failed to get bookmarks count")
+		return
+	}
+	maxPage := int(math.Ceil(float64(nBookmarks) / 30))
+
+	// Fetch bookmarks
+	bookmarks, err := deps.Database().GetBookmarks(c.Request().Context(), searchOptions)
+	if err != nil {
+		response.SendError(c, http.StatusInternalServerError, "Failed to get bookmarks")
+		return
+	}
+
+	// Set additional fields for each bookmark
+	for i := range bookmarks {
+		bookmarks[i].HasEbook = deps.Domains().Bookmarks().HasEbook(&bookmarks[i])
+		bookmarks[i].HasArchive = deps.Domains().Bookmarks().HasArchive(&bookmarks[i])
+		bookmarks[i].ImageURL = fmt.Sprintf("/bookmark/%d/thumb", bookmarks[i].ID)
+	}
+
+	response.SendJSON(c, http.StatusOK, getBookmarksResponse{
+		Bookmarks: bookmarks,
+		MaxPage:   maxPage,
+		Page:      page,
+	})
+}
+
+// HandleGetBookmark returns a single bookmark by ID
+//
+//	@Summary					Get bookmark by ID
+//	@Tags						bookmarks
+//	@securityDefinitions.apikey	ApiKeyAuth
+//	@Param						id		path	int	true	"Bookmark ID"
+//	@Produce					json
+//	@Success					200	{object}	model.BookmarkDTO
+//	@Failure					400	{object}	nil	"Invalid bookmark ID"
+//	@Failure					403	{object}	nil	"Token not provided/invalid"
+//	@Failure					404	{object}	nil	"Bookmark not found"
+//	@Router						/api/v1/bookmarks/{id} [get]
+func HandleGetBookmark(deps model.Dependencies, c model.WebContext) {
+	if err := middleware.RequireLoggedInUser(deps, c); err != nil {
+		response.SendError(c, http.StatusForbidden, err.Error())
+		return
+	}
+
+	bookmarkID, err := strconv.Atoi(c.Request().PathValue("id"))
+	if err != nil {
+		response.SendError(c, http.StatusBadRequest, "Invalid bookmark ID")
+		return
+	}
+
+	bookmark, err := deps.Domains().Bookmarks().GetBookmark(c.Request().Context(), model.DBID(bookmarkID))
+	if err != nil {
+		if errors.Is(err, model.ErrBookmarkNotFound) {
+			response.SendError(c, http.StatusNotFound, "Bookmark not found")
+		} else {
+			response.SendError(c, http.StatusInternalServerError, "Failed to get bookmark")
+		}
+		return
+	}
+
+	// Set image URL
+	bookmark.ImageURL = fmt.Sprintf("/bookmark/%d/thumb", bookmark.ID)
+
+	response.SendJSON(c, http.StatusOK, bookmark)
+}
+
+// HandleCreateBookmark creates a new bookmark
+//
+//	@Summary					Create a new bookmark
+//	@Tags						bookmarks
+//	@securityDefinitions.apikey	ApiKeyAuth
+//	@Param						payload	body	createBookmarkPayload	true	"Create Bookmark Payload"
+//	@Produce					json
+//	@Success					201	{object}	model.BookmarkDTO
+//	@Failure					400	{object}	nil	"Invalid request payload"
+//	@Failure					403	{object}	nil	"Token not provided/invalid"
+//	@Failure					500	{object}	nil	"Internal server error"
+//	@Router						/api/v1/bookmarks [post]
+func HandleCreateBookmark(deps model.Dependencies, c model.WebContext) {
+	if err := middleware.RequireLoggedInUser(deps, c); err != nil {
+		response.SendError(c, http.StatusForbidden, err.Error())
+		return
+	}
+
+	// Parse request payload
+	var payload createBookmarkPayload
+	if err := json.NewDecoder(c.Request().Body).Decode(&payload); err != nil {
+		response.SendError(c, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+
+	// Create bookmark DTO
+	bookmark := model.BookmarkDTO{
+		URL:           payload.URL,
+		Title:         payload.Title,
+		Excerpt:       payload.Excerpt,
+		Author:        payload.Author,
+		Public:        payload.Public,
+		CreateArchive: payload.CreateArchive,
+		CreateEbook:   payload.CreateEbook,
+	}
+
+	// Convert tag names to TagDTO
+	for _, tagName := range payload.Tags {
+		bookmark.Tags = append(bookmark.Tags, model.TagDTO{
+			Tag: model.Tag{Name: tagName},
+		})
+	}
+
+	// Save bookmark to database
+	savedBookmarks, err := deps.Database().SaveBookmarks(c.Request().Context(), true, bookmark)
+	if err != nil {
+		response.SendError(c, http.StatusInternalServerError, "Failed to create bookmark")
+		return
+	}
+
+	if len(savedBookmarks) == 0 {
+		response.SendError(c, http.StatusInternalServerError, "Failed to create bookmark")
+		return
+	}
+
+	savedBookmark := savedBookmarks[0]
+
+	// Set additional fields
+	savedBookmark.HasEbook = deps.Domains().Bookmarks().HasEbook(&savedBookmark)
+	savedBookmark.HasArchive = deps.Domains().Bookmarks().HasArchive(&savedBookmark)
+	savedBookmark.ImageURL = fmt.Sprintf("/bookmark/%d/thumb", savedBookmark.ID)
+
+	response.SendJSON(c, http.StatusCreated, savedBookmark)
+}
+
+// HandleUpdateBookmark updates an existing bookmark
+//
+//	@Summary					Update a bookmark
+//	@Tags						bookmarks
+//	@securityDefinitions.apikey	ApiKeyAuth
+//	@Param						id		path	int	true	"Bookmark ID"
+//	@Param						payload	body	updateBookmarkPayload	true	"Update Bookmark Payload"
+//	@Produce					json
+//	@Success					200	{object}	model.BookmarkDTO
+//	@Failure					400	{object}	nil	"Invalid request payload or bookmark ID"
+//	@Failure					403	{object}	nil	"Token not provided/invalid"
+//	@Failure					404	{object}	nil	"Bookmark not found"
+//	@Failure					500	{object}	nil	"Internal server error"
+//	@Router						/api/v1/bookmarks/{id} [put]
+func HandleUpdateBookmark(deps model.Dependencies, c model.WebContext) {
+	if err := middleware.RequireLoggedInUser(deps, c); err != nil {
+		response.SendError(c, http.StatusForbidden, err.Error())
+		return
+	}
+
+	bookmarkID, err := strconv.Atoi(c.Request().PathValue("id"))
+	if err != nil {
+		response.SendError(c, http.StatusBadRequest, "Invalid bookmark ID")
+		return
+	}
+
+	// Check if bookmark exists
+	existingBookmark, err := deps.Domains().Bookmarks().GetBookmark(c.Request().Context(), model.DBID(bookmarkID))
+	if err != nil {
+		if errors.Is(err, model.ErrBookmarkNotFound) {
+			response.SendError(c, http.StatusNotFound, "Bookmark not found")
+		} else {
+			response.SendError(c, http.StatusInternalServerError, "Failed to get bookmark")
+		}
+		return
+	}
+
+	// Parse request payload
+	var payload updateBookmarkPayload
+	if err := json.NewDecoder(c.Request().Body).Decode(&payload); err != nil {
+		response.SendError(c, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+
+	// Update bookmark fields
+	existingBookmark.URL = payload.URL
+	existingBookmark.Title = payload.Title
+	existingBookmark.Excerpt = payload.Excerpt
+	existingBookmark.Author = payload.Author
+	existingBookmark.Public = payload.Public
+	existingBookmark.CreateArchive = payload.CreateArchive
+	existingBookmark.CreateEbook = payload.CreateEbook
+
+	// Convert tag names to TagDTO
+	existingBookmark.Tags = []model.TagDTO{}
+	for _, tagName := range payload.Tags {
+		existingBookmark.Tags = append(existingBookmark.Tags, model.TagDTO{
+			Tag: model.Tag{Name: tagName},
+		})
+	}
+
+	// Save updated bookmark to database
+	updatedBookmarks, err := deps.Database().SaveBookmarks(c.Request().Context(), false, *existingBookmark)
+	if err != nil {
+		response.SendError(c, http.StatusInternalServerError, "Failed to update bookmark")
+		return
+	}
+
+	if len(updatedBookmarks) == 0 {
+		response.SendError(c, http.StatusInternalServerError, "Failed to update bookmark")
+		return
+	}
+
+	updatedBookmark := updatedBookmarks[0]
+
+	// Set additional fields
+	updatedBookmark.HasEbook = deps.Domains().Bookmarks().HasEbook(&updatedBookmark)
+	updatedBookmark.HasArchive = deps.Domains().Bookmarks().HasArchive(&updatedBookmark)
+	updatedBookmark.ImageURL = fmt.Sprintf("/bookmark/%d/thumb", updatedBookmark.ID)
+
+	response.SendJSON(c, http.StatusOK, updatedBookmark)
+}
+
+// HandleDeleteBookmark deletes a single bookmark by ID
+//
+//	@Summary					Delete a bookmark
+//	@Tags						bookmarks
+//	@securityDefinitions.apikey	ApiKeyAuth
+//	@Param						id		path	int	true	"Bookmark ID"
+//	@Produce					json
+//	@Success					204	{object}	nil	"No content"
+//	@Failure					400	{object}	nil	"Invalid bookmark ID"
+//	@Failure					403	{object}	nil	"Token not provided/invalid"
+//	@Failure					404	{object}	nil	"Bookmark not found"
+//	@Failure					500	{object}	nil	"Internal server error"
+//	@Router						/api/v1/bookmarks/{id} [delete]
+func HandleDeleteBookmark(deps model.Dependencies, c model.WebContext) {
+	if err := middleware.RequireLoggedInUser(deps, c); err != nil {
+		response.SendError(c, http.StatusForbidden, err.Error())
+		return
+	}
+
+	bookmarkID, err := strconv.Atoi(c.Request().PathValue("id"))
+	if err != nil {
+		response.SendError(c, http.StatusBadRequest, "Invalid bookmark ID")
+		return
+	}
+
+	// Check if bookmark exists
+	exists, err := deps.Domains().Bookmarks().BookmarkExists(c.Request().Context(), bookmarkID)
+	if err != nil {
+		response.SendError(c, http.StatusInternalServerError, "Failed to check bookmark existence")
+		return
+	}
+
+	if !exists {
+		response.SendError(c, http.StatusNotFound, "Bookmark not found")
+		return
+	}
+
+	// Delete bookmark
+	err = deps.Database().DeleteBookmarks(c.Request().Context(), bookmarkID)
+	if err != nil {
+		response.SendError(c, http.StatusInternalServerError, "Failed to delete bookmark")
+		return
+	}
+
+	c.ResponseWriter().WriteHeader(http.StatusNoContent)
+}
+
+// HandleDeleteBookmarks deletes multiple bookmarks by IDs
+//
+//	@Summary					Delete multiple bookmarks
+//	@Tags						bookmarks
+//	@securityDefinitions.apikey	ApiKeyAuth
+//	@Param						payload	body	deleteBookmarksPayload	true	"Delete Bookmarks Payload"
+//	@Produce					json
+//	@Success					204	{object}	nil	"No content"
+//	@Failure					400	{object}	nil	"Invalid request payload"
+//	@Failure					403	{object}	nil	"Token not provided/invalid"
+//	@Failure					500	{object}	nil	"Internal server error"
+//	@Router						/api/v1/bookmarks [delete]
+func HandleDeleteBookmarks(deps model.Dependencies, c model.WebContext) {
+	if err := middleware.RequireLoggedInUser(deps, c); err != nil {
+		response.SendError(c, http.StatusForbidden, err.Error())
+		return
+	}
+
+	// Parse request payload
+	var payload deleteBookmarksPayload
+	if err := json.NewDecoder(c.Request().Body).Decode(&payload); err != nil {
+		response.SendError(c, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+
+	if len(payload.Ids) == 0 {
+		response.SendError(c, http.StatusBadRequest, "No bookmark IDs provided")
+		return
+	}
+
+	// Delete bookmarks
+	err := deps.Database().DeleteBookmarks(c.Request().Context(), payload.Ids...)
+	if err != nil {
+		response.SendError(c, http.StatusInternalServerError, "Failed to delete bookmarks")
+		return
+	}
+
+	c.ResponseWriter().WriteHeader(http.StatusNoContent)
 }
