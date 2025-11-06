@@ -12,6 +12,7 @@ import (
 	fp "path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-shiori/shiori/internal/core"
 	"github.com/go-shiori/shiori/internal/model"
@@ -353,7 +354,7 @@ func (h *Handler) ApiUpdateBookmark(w http.ResponseWriter, r *http.Request, ps h
 	}
 
 	// Set bookmark modified
-	book.ModifiedAt = ""
+	book.ModifiedAt = time.Time{}
 
 	// Update database
 	res, err := h.DB.SaveBookmarks(ctx, false, book)

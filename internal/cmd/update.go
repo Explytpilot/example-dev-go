@@ -90,7 +90,7 @@ func updateHandler(cmd *cobra.Command, args []string) {
 		IDs: ids,
 	}
 
-	bookmarks, err := deps.Database().GetBookmarks(cmd.Context(), filterOptions)
+	bookmarks, err := deps.Domains().Bookmarks().GetBookmarks(cmd.Context(), filterOptions)
 	if err != nil {
 		cError.Printf("Failed to get bookmarks: %v\n", err)
 		os.Exit(1)
@@ -264,7 +264,7 @@ func updateHandler(cmd *cobra.Command, args []string) {
 		bookmarks[i] = book
 	}
 
-	bookmarks, err = deps.Database().SaveBookmarks(cmd.Context(), false, bookmarks...)
+	bookmarks, err = deps.Domains().Bookmarks().SaveBookmarks(cmd.Context(), false, bookmarks...)
 	if err != nil {
 		cError.Printf("Failed to save bookmark: %v\n", err)
 		os.Exit(1)

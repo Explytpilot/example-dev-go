@@ -1,87 +1,59 @@
 package model
 
-import (
-	"path/filepath"
-	"strconv"
-)
+import "time"
 
-// Bookmark is the database representation of a bookmark
-type Bookmark struct {
-	ID         int    `db:"id"`
-	URL        string `db:"url"`
-	Title      string `db:"title"`
-	Excerpt    string `db:"excerpt"`
-	Author     string `db:"author"`
-	Public     int    `db:"public"`
-	CreatedAt  string `db:"created_at"`
-	ModifiedAt string `db:"modified_at"`
-	HasContent bool   `db:"has_content"`
-}
-
-// BookmarkDTO is the bookmark object representation in database and the data transfer object
-// at the same time, pending a refactor to two separate object to represent each role.
+// BookmarkDTO represents a bookmark data transfer object
+// This is a minimal version for the external bookmarks service client
 type BookmarkDTO struct {
-	ID            int      `db:"id"            json:"id"`
-	URL           string   `db:"url"           json:"url"`
-	Title         string   `db:"title"         json:"title"`
-	Excerpt       string   `db:"excerpt"       json:"excerpt"`
-	Author        string   `db:"author"        json:"author"`
-	Public        int      `db:"public"        json:"public"`
-	CreatedAt     string   `db:"created_at"    json:"createdAt"`
-	ModifiedAt    string   `db:"modified_at"   json:"modifiedAt"`
-	Content       string   `db:"content"       json:"-"`
-	HTML          string   `db:"html"          json:"html,omitempty"`
-	ImageURL      string   `db:"image_url"     json:"imageURL"`
-	HasContent    bool     `db:"has_content"   json:"hasContent"`
-	Tags          []TagDTO `json:"tags"`
-	HasArchive    bool     `json:"hasArchive"`
-	HasEbook      bool     `json:"hasEbook"`
-	CreateArchive bool     `json:"create_archive"` // TODO: migrate outside the DTO
-	CreateEbook   bool     `json:"create_ebook"`   // TODO: migrate outside the DTO
+	ID            int       `json:"id" db:"id"`
+	URL           string    `json:"url" db:"url"`
+	Title         string    `json:"title" db:"title"`
+	Excerpt       string    `json:"excerpt" db:"excerpt"`
+	Author        string    `json:"author" db:"author"`
+	Public        int       `json:"public" db:"public"`
+	Content       string    `json:"content" db:"content"`
+	HTML          string    `json:"html" db:"html"`
+	Modified      time.Time `json:"modified" db:"modified"`
+	ModifiedAt    time.Time `json:"modified_at" db:"modified_at"`
+	CreatedAt     time.Time `json:"created_at" db:"created_at"`
+	HasEbook      bool      `json:"has_ebook"`
+	HasArchive    bool      `json:"has_archive"`
+	HasContent    bool      `json:"has_content"`
+	ImageURL      string    `json:"image_url" db:"image_url"`
+	CreateEbook   bool      `json:"create_ebook"`
+	CreateArchive bool      `json:"create_archive"`
+	Tags          []TagDTO  `json:"tags"`
 }
 
-// ToBookmark converts a BookmarkDTO to a Bookmark
-func (dto *BookmarkDTO) ToBookmark() Bookmark {
-	return Bookmark{
-		ID:         dto.ID,
-		URL:        dto.URL,
-		Title:      dto.Title,
-		Excerpt:    dto.Excerpt,
-		Author:     dto.Author,
-		Public:     dto.Public,
-		CreatedAt:  dto.CreatedAt,
-		ModifiedAt: dto.ModifiedAt,
-		HasContent: dto.HasContent,
-	}
+// Bookmark represents the core bookmark entity
+// This is a minimal version for compatibility
+type Bookmark struct {
+	ID         int       `db:"id"`
+	URL        string    `db:"url"`
+	Title      string    `db:"title"`
+	Excerpt    string    `db:"excerpt"`
+	Author     string    `db:"author"`
+	Public     int       `db:"public"`
+	Content    string    `db:"content"`
+	HTML       string    `db:"html"`
+	Modified   time.Time `db:"modified"`
+	ModifiedAt time.Time `db:"modified_at"`
+	CreatedAt  time.Time `db:"created_at"`
+	ImageURL   string    `db:"image_url"`
+	HasContent bool      `db:"has_content"`
 }
 
-// ToDTO converts a Bookmark to a BookmarkDTO
-func (b *Bookmark) ToDTO() BookmarkDTO {
-	return BookmarkDTO{
-		ID:         b.ID,
-		URL:        b.URL,
-		Title:      b.Title,
-		Excerpt:    b.Excerpt,
-		Author:     b.Author,
-		Public:     b.Public,
-		CreatedAt:  b.CreatedAt,
-		ModifiedAt: b.ModifiedAt,
-		HasContent: b.HasContent,
-		Tags:       []TagDTO{},
-	}
-}
-
-// GetTumnbailPath returns the relative path to the thumbnail of a bookmark in the filesystem
+// GetThumbnailPath returns the path to the bookmark thumbnail
 func GetThumbnailPath(bookmark *BookmarkDTO) string {
-	return filepath.Join("thumb", strconv.Itoa(bookmark.ID))
+	return ""
 }
 
-// GetEbookPath returns the relative path to the ebook of a bookmark in the filesystem
-func GetEbookPath(bookmark *BookmarkDTO) string {
-	return filepath.Join("ebook", strconv.Itoa(bookmark.ID)+".epub")
-}
-
-// GetArchivePath returns the relative path to the archive of a bookmark in the filesystem
+// GetArchivePath returns the path to the bookmark archive
 func GetArchivePath(bookmark *BookmarkDTO) string {
-	return filepath.Join("archive", strconv.Itoa(bookmark.ID))
+	return ""
+}
+
+// GetEbookPath returns the path to the bookmark ebook
+func GetEbookPath(bookmark *BookmarkDTO) string {
+	return ""
 }

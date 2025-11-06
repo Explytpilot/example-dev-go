@@ -55,7 +55,7 @@ func TestHandleListTags(t *testing.T) {
 			Title: "Test Bookmark",
 			Tags:  []model.TagDTO{{Tag: model.Tag{Name: tag.Name}}},
 		}
-		_, err = deps.Database().SaveBookmarks(ctx, true, bookmark)
+		_, err = deps.Domains().Bookmarks().SaveBookmarks(ctx, true, bookmark)
 		require.NoError(t, err)
 
 		w := testutil.PerformRequest(
@@ -102,7 +102,7 @@ func TestHandleListTags(t *testing.T) {
 
 		// Create a test bookmark
 		bookmark := testutil.GetValidBookmark()
-		bookmarks, err := deps.Database().SaveBookmarks(ctx, true, *bookmark)
+		bookmarks, err := deps.Domains().Bookmarks().SaveBookmarks(ctx, true, *bookmark)
 		require.NoError(t, err)
 		require.Len(t, bookmarks, 1)
 		bookmarkID := bookmarks[0].ID
@@ -213,7 +213,7 @@ func TestHandleListTags(t *testing.T) {
 
 		// Create a test bookmark
 		bookmark := testutil.GetValidBookmark()
-		bookmarks, err := deps.Database().SaveBookmarks(ctx, true, *bookmark)
+		bookmarks, err := deps.Domains().Bookmarks().SaveBookmarks(ctx, true, *bookmark)
 		require.NoError(t, err)
 		require.Len(t, bookmarks, 1)
 		bookmarkID := bookmarks[0].ID

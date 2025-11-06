@@ -143,7 +143,7 @@ func importHandler(cmd *cobra.Command, args []string) {
 			URL:        url,
 			Title:      title,
 			Tags:       tags,
-			ModifiedAt: modifiedDate.Format(model.DatabaseDateFormat),
+			ModifiedAt: modifiedDate,
 		}
 
 		mapURL[url] = struct{}{}
@@ -151,7 +151,7 @@ func importHandler(cmd *cobra.Command, args []string) {
 	})
 
 	// Save bookmark to database
-	bookmarks, err = deps.Database().SaveBookmarks(cmd.Context(), true, bookmarks...)
+	bookmarks, err = deps.Domains().Bookmarks().SaveBookmarks(cmd.Context(), true, bookmarks...)
 	if err != nil {
 		cError.Printf("Failed to save bookmarks: %v\n", err)
 		os.Exit(1)

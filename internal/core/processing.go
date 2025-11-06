@@ -15,6 +15,7 @@ import (
 	fp "path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/disintegration/imaging"
 	"github.com/go-shiori/go-readability"
@@ -119,7 +120,7 @@ func ProcessBookmark(deps model.Dependencies, req ProcessRequest) (book model.Bo
 		}
 
 		book.HasContent = book.Content != ""
-		book.ModifiedAt = ""
+		book.ModifiedAt = time.Time{}
 	}
 
 	// Save article image to local disk
@@ -137,7 +138,7 @@ func ProcessBookmark(deps model.Dependencies, req ProcessRequest) (book model.Bo
 		}
 		if err == nil {
 			book.ImageURL = fp.Join("/", "bookmark", strID, "thumb")
-			book.ModifiedAt = ""
+			book.ModifiedAt = time.Time{}
 			break
 		}
 	}
@@ -155,7 +156,7 @@ func ProcessBookmark(deps model.Dependencies, req ProcessRequest) (book model.Bo
 				return book, true, errors.Wrap(err, "failed to create ebook")
 			}
 			book.HasEbook = true
-			book.ModifiedAt = ""
+			book.ModifiedAt = time.Time{}
 		}
 	}
 
@@ -187,7 +188,7 @@ func ProcessBookmark(deps model.Dependencies, req ProcessRequest) (book model.Bo
 		}
 
 		book.HasArchive = true
-		book.ModifiedAt = ""
+		book.ModifiedAt = time.Time{}
 	}
 
 	return book, false, nil

@@ -286,8 +286,10 @@ func (db *SQLiteDatabase) SaveBookmarks(ctx context.Context, create bool, bookma
 			}
 
 			// Set modified time
-			if book.ModifiedAt == "" {
-				book.ModifiedAt = modifiedTime
+			if book.ModifiedAt.IsZero() {
+				if parsedTime, err := time.Parse(model.DatabaseDateFormat, modifiedTime); err == nil {
+					book.ModifiedAt = parsedTime
+				}
 			}
 
 			hasContent := book.Content != ""
@@ -295,7 +297,9 @@ func (db *SQLiteDatabase) SaveBookmarks(ctx context.Context, create bool, bookma
 			// Create or update bookmark
 			var err error
 			if create {
-				book.CreatedAt = modifiedTime
+				if parsedTime, err := time.Parse(model.DatabaseDateFormat, modifiedTime); err == nil {
+					book.CreatedAt = parsedTime
+				}
 				err = stmtInsertBook.QueryRowContext(ctx,
 					book.URL, book.Title, book.Excerpt, book.Author, book.Public, book.ModifiedAt, hasContent, book.CreatedAt).Scan(&book.ID)
 			} else {
@@ -1152,7 +1156,7 @@ func (db *SQLiteDatabase) SaveBookmark(ctx context.Context, bookmark model.Bookm
 		return fmt.Errorf("bookmark ID must be greater than 0")
 	}
 
-	bookmark.ModifiedAt = time.Now().UTC().Format(model.DatabaseDateFormat)
+	bookmark.ModifiedAt = time.Now().UTC()
 
 	// Check URL and title
 	if bookmark.URL == "" {

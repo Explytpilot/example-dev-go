@@ -75,7 +75,7 @@ func openHandler(cmd *cobra.Command, args []string) {
 		WithContent: true,
 	}
 
-	bookmarks, err := deps.Database().GetBookmarks(cmd.Context(), getOptions)
+	bookmarks, err := deps.Domains().Bookmarks().GetBookmarks(cmd.Context(), getOptions)
 	if err != nil {
 		cError.Printf("Failed to get bookmarks: %v\n", err)
 		os.Exit(1)

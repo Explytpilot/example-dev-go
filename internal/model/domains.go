@@ -10,16 +10,13 @@ import (
 	"github.com/spf13/afero"
 )
 
+// BookmarksDomain interface for external bookmarks service client
 type BookmarksDomain interface {
-	HasEbook(b *BookmarkDTO) bool
-	HasArchive(b *BookmarkDTO) bool
-	HasThumbnail(b *BookmarkDTO) bool
 	GetBookmark(ctx context.Context, id DBID) (*BookmarkDTO, error)
-	GetBookmarks(ctx context.Context, ids []int) ([]BookmarkDTO, error)
+	GetBookmarks(ctx context.Context, opts DBGetBookmarksOptions) ([]BookmarkDTO, error)
+	SaveBookmarks(ctx context.Context, create bool, bookmarks ...BookmarkDTO) ([]BookmarkDTO, error)
+	DeleteBookmarks(ctx context.Context, ids ...int) error
 	UpdateBookmarkCache(ctx context.Context, bookmark BookmarkDTO, keepMetadata bool, skipExist bool) (*BookmarkDTO, error)
-	BulkUpdateBookmarkTags(ctx context.Context, bookmarkIDs []int, tagIDs []int) error
-	AddTagToBookmark(ctx context.Context, bookmarkID int, tagID int) error
-	RemoveTagFromBookmark(ctx context.Context, bookmarkID int, tagID int) error
 	BookmarkExists(ctx context.Context, id int) (bool, error)
 }
 

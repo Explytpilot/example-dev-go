@@ -54,7 +54,7 @@ func checkHandler(cmd *cobra.Command, args []string) {
 
 	// Fetch bookmarks from database
 	filterOptions := model.DBGetBookmarksOptions{IDs: ids}
-	bookmarks, err := deps.Database().GetBookmarks(cmd.Context(), filterOptions)
+	bookmarks, err := deps.Domains().Bookmarks().GetBookmarks(cmd.Context(), filterOptions)
 	if err != nil {
 		cError.Printf("Failed to get bookmarks: %v\n", err)
 		os.Exit(1)

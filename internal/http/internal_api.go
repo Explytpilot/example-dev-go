@@ -29,16 +29,16 @@ func (s *InternalAPIServer) setupRoutes() {
 	// Storage endpoints
 	s.mux.HandleFunc("GET /internal/storage/exists", s.handleStorageFileExists)
 	s.mux.HandleFunc("POST /internal/storage/write", s.handleStorageWriteFile)
-	
+
 	// Auth endpoints
 	s.mux.HandleFunc("POST /internal/auth/validate", s.handleAuthValidateToken)
 	s.mux.HandleFunc("POST /internal/auth/create-token", s.handleAuthCreateToken)
-	
+
 	// Tags endpoints
 	s.mux.HandleFunc("GET /internal/tags", s.handleTagsList)
 	s.mux.HandleFunc("GET /internal/tags/{id}", s.handleTagsGet)
 	s.mux.HandleFunc("POST /internal/tags", s.handleTagsCreate)
-	
+
 	// Database endpoints for direct DB access
 	s.mux.HandleFunc("GET /internal/db/bookmarks/{id}", s.handleDBGetBookmark)
 	s.mux.HandleFunc("POST /internal/db/bookmarks", s.handleDBSaveBookmark)
@@ -53,7 +53,7 @@ func (s *InternalAPIServer) handleStorageFileExists(w http.ResponseWriter, r *ht
 	}
 
 	exists := s.deps.Domains().Storage().FileExists(path)
-	
+
 	response := map[string]bool{"exists": exists}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(response)
@@ -109,7 +109,7 @@ func (s *InternalAPIServer) handleAuthCreateToken(w http.ResponseWriter, r *http
 func (s *InternalAPIServer) handleTagsList(w http.ResponseWriter, r *http.Request) {
 	// Parse query parameters for ListTagsOptions
 	opts := model.ListTagsOptions{} // Default options
-	
+
 	tags, err := s.deps.Domains().Tags().ListTags(r.Context(), opts)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to list tags: %v", err), http.StatusInternalServerError)
@@ -191,7 +191,7 @@ func (s *InternalAPIServer) handleDBSaveBookmark(w http.ResponseWriter, r *http.
 		return
 	}
 
-	savedBookmarks, err := s.deps.Database().SaveBookmarks(r.Context(), payload.Update, payload.Bookmarks...)
+	savedBookmarks, err := s.deps.Domains().Bookmarks().SaveBookmarks(r.Context(), payload.Update, payload.Bookmarks...)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to save bookmarks: %v", err), http.StatusInternalServerError)
 		return

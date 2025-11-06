@@ -55,12 +55,7 @@ func (s *HttpServer) Setup(cfg *config.Config, deps *dependencies.Dependencies) 
 		globalMiddleware...,
 	))
 
-	// Bookmark routes
-	s.mux.HandleFunc("GET /bookmark/{id}/content", ToHTTPHandler(deps, handlers.HandleBookmarkContent, globalMiddleware...))
-	s.mux.HandleFunc("GET /bookmark/{id}/archive", ToHTTPHandler(deps, handlers.HandleBookmarkArchive, globalMiddleware...))
-	s.mux.HandleFunc("GET /bookmark/{id}/archive/file/{path...}", ToHTTPHandler(deps, handlers.HandleBookmarkArchiveFile, globalMiddleware...))
-	s.mux.HandleFunc("GET /bookmark/{id}/thumb", ToHTTPHandler(deps, handlers.HandleBookmarkThumbnail, globalMiddleware...))
-	s.mux.HandleFunc("GET /bookmark/{id}/ebook", ToHTTPHandler(deps, handlers.HandleBookmarkEbook, globalMiddleware...))
+	// Bookmark routes - removed, handled by external service
 
 	// Add this inside Setup() where other routes are registered
 	if cfg.Http.ServeSwagger {
@@ -163,32 +158,7 @@ func (s *HttpServer) Setup(cfg *config.Config, deps *dependencies.Dependencies) 
 		api_v1.HandleDeleteTag,
 		globalMiddleware...,
 	))
-	// Bookmarks
-	s.mux.HandleFunc("PUT /api/v1/bookmarks/cache", ToHTTPHandler(deps,
-		api_v1.HandleUpdateCache,
-		globalMiddleware...,
-	))
-	s.mux.HandleFunc("GET /api/v1/bookmarks/{id}/readable", ToHTTPHandler(deps,
-		api_v1.HandleBookmarkReadable,
-		globalMiddleware...,
-	))
-	s.mux.HandleFunc("PUT /api/v1/bookmarks/bulk/tags", ToHTTPHandler(deps,
-		api_v1.HandleBulkUpdateBookmarkTags,
-		globalMiddleware...,
-	))
-	// Bookmark tags endpoints
-	s.mux.HandleFunc("GET /api/v1/bookmarks/{id}/tags", ToHTTPHandler(deps,
-		api_v1.HandleGetBookmarkTags,
-		globalMiddleware...,
-	))
-	s.mux.HandleFunc("POST /api/v1/bookmarks/{id}/tags", ToHTTPHandler(deps,
-		api_v1.HandleAddTagToBookmark,
-		globalMiddleware...,
-	))
-	s.mux.HandleFunc("DELETE /api/v1/bookmarks/{id}/tags", ToHTTPHandler(deps,
-		api_v1.HandleRemoveTagFromBookmark,
-		globalMiddleware...,
-	))
+	// Bookmarks - removed, handled by external service
 
 	s.server = &http.Server{
 		Addr:    fmt.Sprintf("%s%d", cfg.Http.Address, cfg.Http.Port),

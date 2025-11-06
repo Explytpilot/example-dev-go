@@ -54,7 +54,7 @@ func pocketHandler(cmd *cobra.Command, args []string) {
 	}
 
 	// Save bookmark to database
-	bookmarks, err = deps.Database().SaveBookmarks(ctx, true, bookmarks...)
+	bookmarks, err = deps.Domains().Bookmarks().SaveBookmarks(ctx, true, bookmarks...)
 	if err != nil {
 		cError.Printf("Failed to save bookmarks: %v\n", err)
 		os.Exit(1)
@@ -98,8 +98,8 @@ func parseHtmlExport(ctx context.Context, db model.DB, srcFile *os.File) []model
 		bookmark := model.BookmarkDTO{
 			URL:        url,
 			Title:      title,
-			ModifiedAt: timeAdded.Format(model.DatabaseDateFormat),
-			CreatedAt:  timeAdded.Format(model.DatabaseDateFormat),
+			ModifiedAt: timeAdded,
+			CreatedAt:  timeAdded,
 			Tags:       tags,
 		}
 
@@ -153,8 +153,8 @@ func parseCsvExport(ctx context.Context, db model.DB, srcFile *os.File) []model.
 		bookmark := model.BookmarkDTO{
 			URL:        url,
 			Title:      title,
-			ModifiedAt: timeAdded.Format(model.DatabaseDateFormat),
-			CreatedAt:  timeAdded.Format(model.DatabaseDateFormat),
+			ModifiedAt: timeAdded,
+			CreatedAt:  timeAdded,
 			Tags:       tags,
 		}
 
